@@ -1,0 +1,41 @@
+# Terraform files
+.terraform/
+**/.terraform/
+.terraform.lock.hcl
+**/.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+crash.log
+crash.*.log
+
+# Sensitive files
+terraform.tfvars
+**/*.tfvars
+*.auto.tfvars
+**/*.auto.tfvars
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Region/Environment specific files
+**/terraform.tfvars
+**/.terraform/
+**/.terraform.lock.hcl
+**/crash.log
+**/crash.*.log
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Backup files
+state-backup.tfstate
+**/state-backup.tfstate
+*.backup

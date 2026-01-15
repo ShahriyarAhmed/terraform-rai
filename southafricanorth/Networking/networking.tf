@@ -15,8 +15,8 @@
 # Resource Group
 # ===================================================================
 resource "azurerm_resource_group" "main" {
-  name     = local.resource_group_name
-  location = local.location
+  name     ="${local.prefix}-${var.region_code}-rg-${var.environment}"
+  location = var.location
   tags     = local.common_tags
 }
 
@@ -26,7 +26,7 @@ resource "azurerm_resource_group" "main" {
 # Production config: 10.64.128.0/18 (rai-southafrica-rg-prod)
 # Address space: 10.64.128.0 - 10.64.191.255 (16,384 addresses)
 resource "azurerm_virtual_network" "main" {
-  name                = local.vnet_name
+  name                = "${local.prefix}-${var.region_code}-vnet-genspoke-${var.environment}"
   location            = azurerm_resource_group.main.location
   resource_group_name = azurerm_resource_group.main.name
   address_space       = [var.vnet_address_space] # 10.64.128.0/18
@@ -34,7 +34,7 @@ resource "azurerm_virtual_network" "main" {
   tags = merge(
     local.common_tags,
     {
-      Name = local.vnet_name
+      Name = "${local.prefix}-${var.region_code}-vnet-genspoke-${var.environment}" #vnetname
     }
   )
 }
@@ -47,7 +47,7 @@ data "azurerm_virtual_network" "hub_vnet" {
 }
 
 resource "azurerm_virtual_network_peering" "main_peering_to_prod_hub" {
-  name                      = "${local.vnet_name}-peer-to-${data.azurerm_virtual_network.hub_vnet.name}"
+  name                      = "${azurerm_virtual_network.main.name}-peer-to-${data.azurerm_virtual_network.hub_vnet.name}"
   resource_group_name       = azurerm_resource_group.main.name
   virtual_network_name      = azurerm_virtual_network.main.name
   remote_virtual_network_id = data.azurerm_virtual_network.hub_vnet.id
@@ -80,7 +80,7 @@ data "azurerm_virtual_network" "aks_vnet" {
 }
 
 resource "azurerm_virtual_network_peering" "main_peering_to_aks_vnet" {
-  name                      = "${local.vnet_name}-peer-to-${data.azurerm_virtual_network.aks_vnet.name}"
+  name                      = "${azurerm_virtual_network.main.name}-peer-to-${data.azurerm_virtual_network.aks_vnet.name}"
   resource_group_name       = azurerm_resource_group.main.name
   virtual_network_name      = azurerm_virtual_network.main.name
   remote_virtual_network_id = data.azurerm_virtual_network.aks_vnet.id
@@ -123,7 +123,7 @@ resource "azurerm_subnet" "privatelink" {
 # Pattern: asp-{region_code}-{appname}-func-subnet-{env}
 # Delegated to Azure Functions for VNet integration
 resource "azurerm_subnet" "functionapp" {
-  name                 = "asp-${local.region_code}-func-subnet-${var.environment}"
+  name                 = "asp-${var.region_code}-func-subnet-${var.environment}"
   resource_group_name  = azurerm_resource_group.main.name
   virtual_network_name = azurerm_virtual_network.main.name
   address_prefixes     = ["10.64.136.128/26"] # 59 IPs available
@@ -149,7 +149,7 @@ resource "azurerm_subnet" "functionapp" {
 # Pattern: asp-{region_code}-{appname}-web-subnet-{env}
 # Delegated to Azure Web Apps for VNet integration
 resource "azurerm_subnet" "webapp" {
-  name                 = "asp-${local.region_code}-web-subnet-${var.environment}"
+  name                 = "asp-${var.region_code}-web-subnet-${var.environment}"
   resource_group_name  = azurerm_resource_group.main.name
   virtual_network_name = azurerm_virtual_network.main.name
   address_prefixes     = ["10.64.136.192/26"] # 59 IPs available
@@ -177,9 +177,9 @@ resource "azurerm_subnet" "webapp" {
 # ---------------------
 
 resource "azurerm_private_dns_zone_virtual_network_link" "azurewebsites" {
-  name                  = "${local.vnet_name}-privatelink"
+  name                  = "${azurerm_virtual_network.main.name}-privatelink"
   resource_group_name   = var.rg_dns_record
-  private_dns_zone_name = data.azurerm_private_dns_zone.azurewebsites.name
+  private_dns_zone_name = var.private_dns_zone_az_websites_name #data.azurerm_private_dns_zone.azurewebsites.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
   provider              = azurerm.raisonance_global_subscription
@@ -188,9 +188,9 @@ resource "azurerm_private_dns_zone_virtual_network_link" "azurewebsites" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "queue" {
-  name                  = "${local.vnet_name}-privatelink"
+  name                  = "${azurerm_virtual_network.main.name}-privatelink"
   resource_group_name   = var.rg_dns_record
-  private_dns_zone_name = data.azurerm_private_dns_zone.queue.name
+  private_dns_zone_name = var.private_dns_zone_queue_name #data.azurerm_private_dns_zone.queue.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
   provider              = azurerm.raisonance_global_subscription
@@ -198,9 +198,9 @@ resource "azurerm_private_dns_zone_virtual_network_link" "queue" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "blob" {
-  name                  = "${local.vnet_name}-privatelink"
+  name                  = "${azurerm_virtual_network.main.name}-privatelink"
   resource_group_name   = var.rg_dns_record
-  private_dns_zone_name = data.azurerm_private_dns_zone.blob.name
+  private_dns_zone_name = var.private_dns_zone_blob_name #data.azurerm_private_dns_zone.blob.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
   provider              = azurerm.raisonance_global_subscription
@@ -208,9 +208,9 @@ resource "azurerm_private_dns_zone_virtual_network_link" "blob" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "database" {
-  name                  = "${local.vnet_name}-privatelink"
+  name                  = "${azurerm_virtual_network.main.name}-privatelink"
   resource_group_name   = var.rg_dns_record
-  private_dns_zone_name = data.azurerm_private_dns_zone.database.name
+  private_dns_zone_name = var.private_dns_zone_db_name #data.azurerm_private_dns_zone.database.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
   provider              = azurerm.raisonance_global_subscription
@@ -219,9 +219,9 @@ resource "azurerm_private_dns_zone_virtual_network_link" "database" {
 }
 
 resource "azurerm_private_dns_zone_virtual_network_link" "vault" {
-  name                  = "${local.vnet_name}-privatelink"
+  name                  = "${azurerm_virtual_network.main.name}-privatelink"
   resource_group_name   = var.rg_dns_record
-  private_dns_zone_name = data.azurerm_private_dns_zone.vault.name
+  private_dns_zone_name = var.private_dns_zone_vault_name #data.azurerm_private_dns_zone.vault.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
   provider              = azurerm.raisonance_global_subscription

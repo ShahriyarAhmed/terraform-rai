@@ -79,3 +79,10 @@ data "azurerm_key_vault_secret" "stripe_signing_secret" {
   name         = "stripe-signing-secret"
   key_vault_id = local.shared_key_vault_id
 }
+
+
+data "azurerm_subnet" "privatelink_westus2" {
+  name                 = "sharedinfraservices-subnet"
+  virtual_network_name = "rai-westus2-vnet-gblhub-prd"
+  resource_group_name  = "rai-westus2-rg-gblinfra-prd"
+}

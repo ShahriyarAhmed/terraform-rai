@@ -12,11 +12,11 @@ data "azuread_group" "sql_admins" {
 
 resource "azurerm_mssql_server" "main" {
   name                         = "${local.prefix}-${local.region_code}-sql-${var.environment}"
-  resource_group_name          = azurerm_resource_group.main.name
-  location                     = azurerm_resource_group.main.location
+  resource_group_name          = var.resource_group_name
+  location                     = var.resource_group_location
   version                      = "12.0"
-  administrator_login          = data.azurerm_key_vault_secret.rai_san_sql_admin_username.value
-  administrator_login_password = data.azurerm_key_vault_secret.rai_san_sql_admin_password.value
+  administrator_login          = var.rai_san_sql_admin_username #data.azurerm_key_vault_secret.rai_san_sql_admin_username.value
+  administrator_login_password = var.rai_san_sql_admin_password #data.azurerm_key_vault_secret.rai_san_sql_admin_password.value
   tags                         = var.tags
 
   azuread_administrator {
@@ -29,10 +29,10 @@ resource "azurerm_mssql_server" "main" {
 
 resource "azurerm_private_endpoint" "sql_server_endpoint" {
   name                = "${local.prefix}-${local.region_code}-pep-sql-${var.environment}"
-  location            = azurerm_resource_group.main.location
-  resource_group_name = azurerm_resource_group.main.name
+  location            = var.resource_group_location
+  resource_group_name = var.resource_group_name
 
-  subnet_id                     = azurerm_subnet.privatelink.id
+  subnet_id                     = var.privatelink_subnet_id #azurerm_subnet.privatelink.id
   custom_network_interface_name = "${local.prefix}-${local.region_code}-nic-sql-${var.environment}"
 
   private_service_connection {
@@ -45,7 +45,7 @@ resource "azurerm_private_endpoint" "sql_server_endpoint" {
   # Automatic DNS registration - equivalent to Azure Portal "Add DNS zone configuration"
   private_dns_zone_group {
     name                 = "privatelink_database_windows_net"
-    private_dns_zone_ids = [data.azurerm_private_dns_zone.database.id]
+    private_dns_zone_ids = [var.azurerm_private_dns_zone_db_id] #data.azurerm_private_dns_zone.database.id
   }
 
   tags = var.tags
@@ -62,8 +62,8 @@ resource "azurerm_private_endpoint" "sql_server_endpoint" {
 
 resource "azurerm_mssql_elasticpool" "main" {
   name                = "${local.prefix}-${local.region_code}-sqlep-${var.environment}"
-  resource_group_name = azurerm_resource_group.main.name
-  location            = azurerm_resource_group.main.location
+  resource_group_name = var.resource_group_name
+  location            = var.resource_group_location
   server_name         = azurerm_mssql_server.main.name
   max_size_gb         = var.environment == "prod" ? 500 : 100
 
@@ -94,7 +94,7 @@ resource "null_resource" "create_rai_san_ouscoll_sql_db_user_collapi" {
   depends_on = [
     azurerm_mssql_database.ouscoll_db,
     azurerm_private_endpoint.sql_server_endpoint,
-    data.azurerm_key_vault_secret.rai_san_ouscoll_sqldb_user_password
+    var.rai_san_ouscoll_sqldb_user_password #data.azurerm_key_vault_secret.rai_san_ouscoll_sqldb_user_password
   ]
 
   # Trigger recreation only if database changes
@@ -125,17 +125,12 @@ resource "null_resource" "create_rai_san_ouscoll_sql_db_user_collapi" {
   }
 }
 
-data "azurerm_subnet" "privatelink_westus2" {
-  name                 = "sharedinfraservices-subnet"
-  virtual_network_name = "rai-westus2-vnet-gblhub-prd"
-  resource_group_name  = "rai-westus2-rg-gblinfra-prd"
-}
 
 # Allows resources in West US 2 to access the SQL Databases via Private Endpoint.
 resource "azurerm_private_endpoint" "sql_server_westus2_link" {
   name                = "${local.prefix}-${local.region_code}-pep-sql-server-link-westus2-${var.environment}"
   location            = "West US 2"
-  resource_group_name = azurerm_resource_group.main.name
+  resource_group_name = var.resource_group_name
 
   subnet_id                     = data.azurerm_subnet.privatelink_westus2.id
   custom_network_interface_name = "${local.prefix}-${local.region_code}-nic-sql-server-link-westus2-${var.environment}"
@@ -150,7 +145,7 @@ resource "azurerm_private_endpoint" "sql_server_westus2_link" {
   # Automatic DNS registration - equivalent to Azure Portal "Add DNS zone configuration"
   private_dns_zone_group {
     name                 = "privatelink-database-windows-net"
-    private_dns_zone_ids = [data.azurerm_private_dns_zone.database.id]
+    private_dns_zone_ids = [var.azurerm_private_dns_zone_db_id] #data.azurerm_private_dns_zone.database.id
   }
 
   tags = var.tags

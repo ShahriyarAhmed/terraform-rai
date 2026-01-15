@@ -133,9 +133,9 @@ resource "azurerm_linux_function_app" "ouscoll_live_slot" {
 
 resource "azurerm_private_endpoint" "ouscoll_function_pe" {
   name                          = "${local.prefix}-${local.region_code}-pep-func-${local.ouscoll_app_name}-${var.environment}"
-  resource_group_name           = azurerm_resource_group.main.name
-  location                      = azurerm_resource_group.main.location
-  subnet_id                     = azurerm_subnet.privatelink.id
+  resource_group_name           = var.resource_group_name #azurerm_resource_group.main.name
+  location                      = var.resource_group_location#azurerm_resource_group.main.location
+  subnet_id                     = var.privatelink_subnet_id #azurerm_subnet.privatelink.id
   tags                          = var.tags
   custom_network_interface_name = "${local.prefix}-${local.region_code}-pep-func-${local.ouscoll_app_name}-${var.environment}-nic"
 
@@ -149,7 +149,7 @@ resource "azurerm_private_endpoint" "ouscoll_function_pe" {
   private_dns_zone_group {
     name = "privatelink_azurewebsites_net"
     private_dns_zone_ids = [
-      data.azurerm_private_dns_zone.azurewebsites.id
+      var.private_dns_zone_azurewebsites_id #data.azurerm_private_dns_zone.azurewebsites.id
     ]
   }
 

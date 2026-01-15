@@ -47,3 +47,4 @@ variable resource_group_location{}
 variable privatelink_subnet_id{}
 variable privatelink_westus2_id {}
 variable private_dns_zone_blob_id{}
+variable "private_dns_zone_queue_id" {}

@@ -1,5 +1,13 @@
 module "ouscoll_rg_network" {
     source = "./networking"
+    providers = {
+    azurerm = azurerm.raisonance_global_subscription
+    }
+    private_dns_zone_az_websites_name = data.azurerm_private_dns_zone.azurewebsites.name
+    private_dns_zone_blob_name = data.azurerm_private_dns_zone.blob.name
+    private_dns_zone_db_name = data.azurerm_private_dns_zone.database.name
+    private_dns_zone_queue_name = data.azurerm_private_dns_zone.queue.name
+    private_dns_zone_vault_name = data.azurerm_private_dns_zone.vault.name
 }
 
 module "storage" {
@@ -8,6 +16,7 @@ module "storage" {
   privatelink_subnet_id = module.ouscoll_rg_network.privatelink_subnet_id
   resource_group_location = module.ouscoll_rg_network.resource_group_location
   private_dns_zone_blob_id = data.azurerm_private_dns_zone.blob.id
+  private_dns_zone_queue_id = data.azurerm_private_dns_zone.queue.id
   privatelink_westus2_id = data.azurerm_subnet.privatelink_westus2.id
 }
 
@@ -19,9 +28,20 @@ module "funcapp_svc_plan" {
   os_type = "Linux"
 }
 
+module "webapp_svc_plan" {
+  source = "./ServicePlan"
+  resource_group_location = module.ouscoll_rg_network.resource_group_location
+  resource_group_name = module.ouscoll_rg_network.resource_group_name
+  sku_name = "P1v3"
+  os_type = "Windows"
+}
+
 module "ouscoll_sqlserver"{
   source = "./DB"
+  tenant_id = data.azurerm_client_config.current.tenant_id
   privatelink_subnet_id = module.ouscoll_rg_network.privatelink_subnet_id
+  privatelink_westus2_id = data.azurerm_subnet.privatelink_westus2.id
+  rai_san_ouscoll_sqldb_user_password_value = data.azurerm_key_vault_secret.rai_san_ouscoll_sqldb_user_password.value
   azurerm_private_dns_zone_db_id = data.azurerm_private_dns_zone.database.id
   resource_group_location = module.ouscoll_rg_network.resource_group_location
   resource_group_name = module.ouscoll_rg_network.resource_group_name 
@@ -48,16 +68,20 @@ module "ouscoll_webapp" {
   resource_group_location = module.ouscoll_rg_network.resource_group_location
   resource_group_name = module.ouscoll_rg_network.resource_group_name
   webapp_subnet_id = module.ouscoll_rg_network.webapp_subnet_id
-  app_service_plan_id = module.ouscoll_svc_plan.service_plan_id
+  app_service_plan_id = module.webapp_svc_plan.service_plan_id
   private_dns_zone_az_websites_id = data.azurerm_private_dns_zone.azurewebsites.id
   privatelink_subnet_id = module.ouscoll_rg_network.privatelink_subnet_id
 }
 module "ouscoll_func_app" {
   source = "./FunctionApp"
+  key_vault_shared_dev = data.azurerm_key_vault.shared_dev
+  key_vault_shared_prd = data.azurerm_key_vault.shared_prd
   resource_group_location = module.ouscoll_rg_network.resource_group_location
   resource_group_name = module.ouscoll_rg_network.resource_group_name 
   funcapp_subnet_id = module.ouscoll_rg_network.funcapp_subnet_id
   functionstorage_name = module.storage.functionstorage_name
+  private_dns_zone_azurewebsites_id = data.azurerm_private_dns_zone.azurewebsites.id
+  privatelink_subnet_id = module.ouscoll_rg_network.privatelink_subnet_id
   functionstorage_primary_access_key = module.storage.functionstorage_primary_access_key
   azurerm_storage_queue_live_slot_name = module.storage.azurerm_storage_queue_live_slot_name
   acr_admin_password = data.azurerm_container_registry.acr.admin_password
@@ -81,8 +105,8 @@ module "ouscoll_func_app" {
 
     # Database Configuration
     DB_DRIVER   = "{ODBC Driver 18 for SQL Server}"
-    DB_DATABASE = azurerm_mssql_database.ouscoll_db.name
-    DB_SERVER   = azurerm_mssql_server.main.fully_qualified_domain_name
+    DB_DATABASE = module.ouscoll_sqlserver.ouscoll_db_name #azurerm_mssql_database.ouscoll_db.name
+    DB_SERVER   = module.ouscoll_sqlserver.fully_qualified_domain_name #azurerm_mssql_server.main.fully_qualified_domain_name
     DB_PASSWORD = "@Microsoft.KeyVault(SecretUri=${data.azurerm_key_vault_secret.rai_san_ouscoll_sqldb_user_password.id})"
     DB_USERNAME = "@Microsoft.KeyVault(SecretUri=${data.azurerm_key_vault_secret.rai_san_ouscoll_sqldb_user_username.id})"
 

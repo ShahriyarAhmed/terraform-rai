@@ -4,7 +4,7 @@ locals {
   prefix           = "rai"
   ouscoll_app_name = "ouscoll"
 
-  shared_key_vault    = var.environment == "prd" ? data.azurerm_key_vault.shared_prd : data.azurerm_key_vault.shared_dev
+  shared_key_vault    = var.environment == "prd" ? var.key_vault_shared_prd : var.key_vault_shared_dev
   shared_key_vault_id = local.shared_key_vault.id
 }
 
@@ -29,7 +29,12 @@ variable "tags" {
 variable "ouscoll_common_app_settings" {
   type = map(string)
 }
-
+variable "key_vault_shared_prd" {
+  
+}
+variable "key_vault_shared_dev" {
+  
+}
 variable "resource_group_name"{}
 variable "resource_group_location"{}
 variable "functionstorage_name"{}
@@ -65,5 +70,10 @@ variable "webapp_staging_slot_hostname" {
   
 }
 variable "acr_login_server" {
+  
+}
+variable privatelink_subnet_id{}
+
+variable "private_dns_zone_azurewebsites_id" {
   
 }

@@ -1,6 +1,8 @@
 locals {
   prefix           = "rai"
   ouscoll_app_name = "ouscoll"
+  region_code="san"
+  vnet_name           = "${local.prefix}-${local.region_code}-vnet-genspoke-${var.environment}"
 
   # Standard naming pattern: {prefix}-{region}-{type}-{name}-{env}
   #resource_group_name = "${local.prefix}-${local.region_code}-rg-${var.environment}"
@@ -31,6 +33,13 @@ variable "environment" {
     error_message = "Environment must be dev, stg, or prd."
   }
 }
+
+variable "tags" {
+  description = "Additional tags to apply to resources"
+  type        = map(string)
+  default     = {}
+}
+
 variable "region_code" {
   default = "san"
 }
@@ -46,4 +55,24 @@ variable "vnet_address_space" {
     condition     = can(cidrhost(var.vnet_address_space, 0))
     error_message = "Must be a valid CIDR block."
   }
+}
+
+variable "rg_dns_record" {
+  description = "The Resource Group for DNS Records"
+  default     = "rai-westus2-rg-gblinfra-prd"
+}
+variable "private_dns_zone_vault_name" {
+  
+}
+variable "private_dns_zone_db_name" {
+  
+}
+variable "private_dns_zone_blob_name" {
+  
+}
+variable "private_dns_zone_queue_name" {
+  
+}
+variable "private_dns_zone_az_websites_name" {
+  
 }

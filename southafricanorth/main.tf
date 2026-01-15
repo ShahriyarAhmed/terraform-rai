@@ -65,9 +65,9 @@ data "azurerm_client_config" "current" {}
 resource "azurerm_private_endpoint" "key_vault_current_region_link" {
   name                = "${local.prefix}-${local.shared_key_vault.location}-pep-keyvault-link-${local.region_code}-${var.environment}"
   location            = local.location
-  resource_group_name = azurerm_resource_group.main.name
+  resource_group_name = module.ouscoll_rg_network.resource_group_name
 
-  subnet_id                     = azurerm_subnet.privatelink.id
+  subnet_id                     = module.ouscoll_rg_network.privatelink_subnet_id #azurerm_subnet.privatelink.id
   custom_network_interface_name = "${local.prefix}-${local.shared_key_vault.location}-nic-keyvault-link-${local.region_code}-${var.environment}"
 
   private_service_connection {

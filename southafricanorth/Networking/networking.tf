@@ -14,6 +14,17 @@
 # ===================================================================
 # Resource Group
 # ===================================================================
+
+terraform {
+  required_providers {
+    azurerm = {
+      source  = "hashicorp/azurerm"
+      version = ">= 3.0"
+    }
+  }
+}
+
+
 resource "azurerm_resource_group" "main" {
   name     ="${local.prefix}-${var.region_code}-rg-${var.environment}"
   location = var.location
@@ -43,7 +54,7 @@ resource "azurerm_virtual_network" "main" {
 data "azurerm_virtual_network" "hub_vnet" {
   name                = "rai-westus2-vnet-gblhub-prd"
   resource_group_name = "rai-westus2-rg-gblinfra-prd"
-  provider            = azurerm.raisonance_global_subscription
+  #provider            = azurerm.raisonance_global_subscription
 }
 
 resource "azurerm_virtual_network_peering" "main_peering_to_prod_hub" {
@@ -64,7 +75,7 @@ resource "azurerm_virtual_network_peering" "prod_hub_peer_to_main" {
   resource_group_name       = data.azurerm_virtual_network.hub_vnet.resource_group_name
   virtual_network_name      = data.azurerm_virtual_network.hub_vnet.name
   remote_virtual_network_id = azurerm_virtual_network.main.id
-  provider                  = azurerm.raisonance_global_subscription  # Use cross-subscription provider
+  #provider                  = azurerm.raisonance_global_subscription  # Use cross-subscription #provider
 
   allow_virtual_network_access = true
   allow_forwarded_traffic      = true
@@ -76,7 +87,7 @@ resource "azurerm_virtual_network_peering" "prod_hub_peer_to_main" {
 data "azurerm_virtual_network" "aks_vnet" {
   name                = "aks-vnet-18273276"
   resource_group_name = "MC_data-science-rg_aks-prod-mlw_westus2"
-  provider            = azurerm.raisonance_subscription
+  #provider            = azurerm.raisonance_subscription
 }
 
 resource "azurerm_virtual_network_peering" "main_peering_to_aks_vnet" {
@@ -97,7 +108,7 @@ resource "azurerm_virtual_network_peering" "aks_vnet_18273276_to_main" {
   resource_group_name       = "${data.azurerm_virtual_network.aks_vnet.resource_group_name}"
   virtual_network_name      = "${data.azurerm_virtual_network.aks_vnet.name}"
   remote_virtual_network_id = azurerm_virtual_network.main.id
-  provider                  = azurerm.raisonance_subscription  # Use cross-subscription provider
+  #provider                  = azurerm.raisonance_subscription  # Use cross-subscription #provider
 
   allow_virtual_network_access = true
   allow_forwarded_traffic      = true
@@ -182,7 +193,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "azurewebsites" {
   private_dns_zone_name = var.private_dns_zone_az_websites_name #data.azurerm_private_dns_zone.azurewebsites.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
-  provider              = azurerm.raisonance_global_subscription
+  #provider              = azurerm.raisonance_global_subscription
 
   tags = var.tags
 }
@@ -193,7 +204,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "queue" {
   private_dns_zone_name = var.private_dns_zone_queue_name #data.azurerm_private_dns_zone.queue.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
-  provider              = azurerm.raisonance_global_subscription
+  #provider              = azurerm.raisonance_global_subscription
   tags                  = var.tags
 }
 
@@ -203,7 +214,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "blob" {
   private_dns_zone_name = var.private_dns_zone_blob_name #data.azurerm_private_dns_zone.blob.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
-  provider              = azurerm.raisonance_global_subscription
+  #provider              = azurerm.raisonance_global_subscription
   tags                  = var.tags
 }
 
@@ -213,7 +224,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "database" {
   private_dns_zone_name = var.private_dns_zone_db_name #data.azurerm_private_dns_zone.database.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
-  provider              = azurerm.raisonance_global_subscription
+  #provider              = azurerm.raisonance_global_subscription
 
   tags = var.tags
 }
@@ -224,7 +235,7 @@ resource "azurerm_private_dns_zone_virtual_network_link" "vault" {
   private_dns_zone_name = var.private_dns_zone_vault_name #data.azurerm_private_dns_zone.vault.name
   virtual_network_id    = azurerm_virtual_network.main.id
   registration_enabled  = false # Standard practice: auto-registration is for VMs, not private endpoints
-  provider              = azurerm.raisonance_global_subscription
+  #provider              = azurerm.raisonance_global_subscription
 
   tags = var.tags
 }

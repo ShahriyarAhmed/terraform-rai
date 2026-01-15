@@ -22,7 +22,7 @@ resource "azurerm_mssql_server" "main" {
   azuread_administrator {
     login_username = "az.raigen.sql.admins.prd"
     object_id      = data.azuread_group.sql_admins.object_id  # Use Azure AD group object ID
-    tenant_id      = data.azurerm_client_config.current.tenant_id
+    tenant_id      = var.tenant_id #data.azurerm_client_config.current.tenant_id
   }
 
 }
@@ -113,7 +113,7 @@ resource "null_resource" "create_rai_san_ouscoll_sql_db_user_collapi" {
         -d master \
         -U ${azurerm_mssql_server.main.administrator_login} \
         -P '${azurerm_mssql_server.main.administrator_login_password}' \
-        -Q "IF EXISTS (SELECT * FROM sys.sql_logins WHERE name = 'collapi') DROP LOGIN collapi; CREATE LOGIN collapi WITH PASSWORD = '${data.azurerm_key_vault_secret.rai_san_ouscoll_sqldb_user_password.value}';"
+        -Q "IF EXISTS (SELECT * FROM sys.sql_logins WHERE name = 'collapi') DROP LOGIN collapi; CREATE LOGIN collapi WITH PASSWORD = '${var.rai_san_ouscoll_sqldb_user_password_value}';"
       
       # Drop and recreate user in target database, then assign roles
       sqlcmd -S ${azurerm_mssql_server.main.fully_qualified_domain_name} \
@@ -132,7 +132,7 @@ resource "azurerm_private_endpoint" "sql_server_westus2_link" {
   location            = "West US 2"
   resource_group_name = var.resource_group_name
 
-  subnet_id                     = data.azurerm_subnet.privatelink_westus2.id
+  subnet_id                     = var.privatelink_westus2_id #data.azurerm_subnet.privatelink_westus2.id
   custom_network_interface_name = "${local.prefix}-${local.region_code}-nic-sql-server-link-westus2-${var.environment}"
 
   private_service_connection {

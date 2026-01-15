@@ -24,7 +24,7 @@ resource "azurerm_private_endpoint" "endpoint_function_storage_blob" {
   private_dns_zone_group {
     name = "privatelink_blob_core_windows_net"
     private_dns_zone_ids = [
-      data.azurerm_private_dns_zone.blob.id
+      var.private_dns_zone_blob_id #data.azurerm_private_dns_zone.blob.id
     ]
   }
   tags = var.tags
@@ -48,7 +48,7 @@ resource "azurerm_private_endpoint" "endpoint_function_storage_queue" {
   private_dns_zone_group {
     name = "privatelink_queue_core_windows_net"
     private_dns_zone_ids = [
-      data.azurerm_private_dns_zone.queue.id
+      var.private_dns_zone_queue_id #data.azurerm_private_dns_zone.queue.id
     ]
   }
 

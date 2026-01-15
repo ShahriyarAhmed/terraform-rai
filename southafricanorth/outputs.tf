@@ -6,29 +6,29 @@
 # --------------
 output "resource_group_name" {
   description = "Name of the resource group"
-  value       = azurerm_resource_group.main.name
+  value       = module.ouscoll_rg_network.resource_group_name
 }
 
 output "resource_group_id" {
   description = "ID of the resource group"
-  value       = azurerm_resource_group.main.id
+  value       =  module.ouscoll_rg_network.resource_group_id
 }
 
 # Virtual Network
 # ---------------
 output "vnet_name" {
   description = "Name of the virtual network"
-  value       = azurerm_virtual_network.main.name
+  value       = module.ouscoll_rg_network.vnet_name
 }
 
 output "vnet_id" {
   description = "ID of the virtual network"
-  value       = azurerm_virtual_network.main.id
+  value       = module.ouscoll_rg_network.vnet_id
 }
 
 output "vnet_address_space" {
   description = "Address space of the virtual network"
-  value       = azurerm_virtual_network.main.address_space
+  value       = module.ouscoll_rg_network.vnet_address_space
 }
 
 # # Subnets
@@ -111,8 +111,8 @@ output "deployment_summary" {
   value = {
     environment    = var.environment
     region         = "southafricanorth"
-    resource_group = azurerm_resource_group.main.name
-    vnet_name      = azurerm_virtual_network.main.name
+    resource_group = module.ouscoll_rg_network.resource_group_name #azurerm_resource_group.main.name
+    vnet_name      = module.ouscoll_rg_network.vnet_name #azurerm_virtual_network.main.name
     # function_app_name = azurerm_linux_function_app.main_live_slot.name
     # function_app_url  = "https://${azurerm_linux_function_app.main_live_slot.default_hostname}"
   }
